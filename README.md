@@ -178,24 +178,24 @@ ORDER BY c.anio;
 ## Características SQL Implementadas
 
 ### Nivel 1 - SQL Básico
-- ✅ Modelo relacional completo
-- ✅ Primary Keys y Foreign Keys
-- ✅ Constraints CHECK, UNIQUE, NOT NULL
-- ✅ JOIN (INNER, LEFT, RIGHT, FULL)
-- ✅ Subconsultas
-- ✅ Agregaciones (COUNT, SUM, AVG, MAX, MIN)
-- ✅ GROUP BY y HAVING
-- ✅ CASE expressions
+- Modelo relacional completo
+- Primary Keys y Foreign Keys
+- Constraints CHECK, UNIQUE, NOT NULL
+- JOIN (INNER, LEFT, RIGHT, FULL)
+- Subconsultas
+- Agregaciones (COUNT, SUM, AVG, MAX, MIN)
+- GROUP BY y HAVING
+- CASE expressions
 
 ### Nivel 2 - SQL Avanzado
-- ✅ CTE (Common Table Expressions)
-- ✅ CTE Recursivos
-- ✅ Funciones de ventana (ROW_NUMBER, RANK, LAG, LEAD, etc.)
-- ✅ Triggers
-- ✅ Procedimientos almacenados
-- ✅ Transacciones
-- ✅ Manejo de excepciones
-- ✅ Auditoría
+- CTE (Common Table Expressions)
+- CTE Recursivos
+- Funciones de ventana (ROW_NUMBER, RANK, LAG, LEAD, etc.)
+- Triggers
+- Procedimientos almacenados
+- Transacciones
+- Manejo de excepciones
+- Auditoría
 
 ## Casos de Uso
 
