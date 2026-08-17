@@ -675,7 +675,4 @@ Y tecnológicamente podemos hacerlo crecer progresivamente:
               │
              IoT
 ```
-
-Así no estaríamos haciendo simplemente **"una base de datos de vinos"**. Estaríamos construyendo un sistema que combina **agricultura, trazabilidad, IoT, laboratorio, logística, análisis de datos y backend**.
-
 Y además da muchísimo juego para practicar SQL: **podemos diseñar el esquema desde cero y después inventar datos históricos de 20 años de cosechas**, incluyendo anomalías y casos deliberadamente problemáticos para obligarnos a resolverlos con consultas, triggers y transacciones.
