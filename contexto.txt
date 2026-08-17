@@ -1,0 +1,681 @@
+## Proyecto: **Vinarium — El archivo inteligente de una bodega**
+
+Una bodega experimental llamada **Vinarium** conserva vinos provenientes de distintas regiones y cosechas. El objetivo del sistema no es simplemente vender botellas, sino **registrar la historia completa de cada vino**, desde la parcela donde se cultivaron las uvas hasta su apertura.
+
+### 1. El concepto interesante
+
+Cada botella tiene una especie de **"historial de vida"**.
+
+Por ejemplo:
+
+> Cabernet Sauvignon → parcela P-17 → cosecha 2018 → fermentación en tanque T-04 → barrica B-128 → 18 meses de crianza → embotellado → almacenamiento en cava C-03 → traslado → degustación.
+
+Pero hay un problema:
+
+**dos botellas del mismo vino no necesariamente tienen exactamente la misma historia.**
+
+Una botella puede haber estado almacenada a 13 °C durante años, mientras otra estuvo expuesta accidentalmente a 25 °C durante varios meses.
+
+El sistema debe ser capaz de determinar:
+
+* dónde estuvo cada botella;
+* cuánto tiempo estuvo allí;
+* qué temperatura experimentó;
+* qué humedad había;
+* qué cambios de ubicación sufrió;
+* quién manipuló el lote;
+* qué análisis químicos se realizaron;
+* qué puntuaciones recibió en degustaciones;
+* si existe algún problema de calidad.
+
+---
+
+# 2. Entidades principales
+
+Aquí es donde el proyecto se vuelve interesante para **SQL, backend y análisis de datos**.
+
+### Viñedo
+
+Representa una finca productora.
+
+```text
+Viñedo
+---------
+id
+nombre
+ubicacion
+pais
+region
+hectareas
+altitud
+tipo_suelo
+```
+
+Un viñedo puede tener muchas parcelas.
+
+---
+
+### Parcela
+
+Una parcela concreta dentro del viñedo.
+
+```text
+Parcela
+---------
+id
+viñedo_id
+codigo
+hectareas
+tipo_suelo
+orientacion
+pendiente
+```
+
+Una parcela puede producir diferentes cosechas a lo largo de los años.
+
+---
+
+### Variedad de uva
+
+```text
+VariedadUva
+-------------
+id
+nombre
+color
+origen
+```
+
+Ejemplos:
+
+* Cabernet Sauvignon
+* Merlot
+* Pinot Noir
+* Tempranillo
+* Syrah
+* Chardonnay
+
+Pero aquí podemos introducir algo interesante:
+
+**un vino puede utilizar varias variedades.**
+
+Por eso necesitamos:
+
+```text
+VinoVariedad
+-------------
+vino_id
+variedad_id
+porcentaje
+```
+
+Por ejemplo:
+
+```text
+Vino: Reserva X
+
+Cabernet Sauvignon → 65%
+Merlot             → 25%
+Syrah              → 10%
+```
+
+---
+
+# 3. Cosecha
+
+La cosecha representa un año concreto.
+
+```text
+Cosecha
+---------
+id
+parcela_id
+año
+fecha_inicio
+fecha_fin
+kg_uva
+temperatura_media
+precipitacion
+indice_madurez
+```
+
+Aquí aparece una relación interesante:
+
+**la misma parcela puede producir diferentes cosechas.**
+
+```text
+Parcela P01
+   │
+   ├── Cosecha 2019
+   ├── Cosecha 2020
+   ├── Cosecha 2021
+   └── Cosecha 2022
+```
+
+---
+
+# 4. Lotes
+
+No toda la producción de una cosecha necesariamente termina mezclada.
+
+```text
+Lote
+------
+id
+cosecha_id
+codigo
+kg_iniciales
+estado
+fecha_creacion
+```
+
+Por ejemplo:
+
+```text
+Cosecha 2022
+     │
+     ├── Lote A
+     ├── Lote B
+     ├── Lote C
+     └── Lote D
+```
+
+Esto permite practicar **trazabilidad**.
+
+---
+
+# 5. Fermentación
+
+Cada lote puede pasar por diferentes procesos.
+
+```text
+Fermentacion
+-------------
+id
+lote_id
+recipiente_id
+fecha_inicio
+fecha_fin
+temperatura_promedio
+ph_inicial
+ph_final
+densidad_inicial
+densidad_final
+```
+
+Y aquí tenemos datos que permiten hacer análisis.
+
+Por ejemplo:
+
+```text
+Lote       Temp.     pH inicial     pH final
+A          26°C      3.45           3.32
+B          28°C      3.51           3.29
+C          24°C      3.47           3.38
+```
+
+---
+
+# 6. Barricas
+
+Ahora viene una parte bastante buena para practicar bases de datos.
+
+Cada barrica tiene identidad propia.
+
+```text
+Barrica
+---------
+id
+codigo
+material
+capacidad_litros
+fabricante
+año_fabricacion
+origen_madera
+nivel_tostado
+```
+
+Pero una barrica puede utilizarse varias veces.
+
+```text
+Barrica B-001
+
+2019 → Lote A
+2020 → Lote F
+2021 → Lote K
+2022 → Lote M
+```
+
+Por lo tanto:
+
+```text
+UsoBarrica
+-----------
+barrica_id
+lote_id
+fecha_inicio
+fecha_fin
+```
+
+Esto permite estudiar **reutilización de recursos y relaciones históricas**.
+
+---
+
+# 7. El detalle poco común: microclima
+
+Cada parcela posee sensores.
+
+```text
+Sensor
+--------
+id
+parcela_id
+tipo
+modelo
+fecha_instalacion
+```
+
+Y generan mediciones:
+
+```text
+MedicionSensor
+---------------
+sensor_id
+timestamp
+valor
+```
+
+Podríamos registrar:
+
+* temperatura;
+* humedad;
+* precipitación;
+* radiación solar;
+* humedad del suelo.
+
+Esto convierte el proyecto en algo cercano a un **sistema IoT + base de datos**.
+
+---
+
+# 8. Botellas individuales
+
+Aquí podemos llevar la trazabilidad al extremo.
+
+Un lote produce botellas.
+
+```text
+Botella
+---------
+id
+lote_id
+numero_serie
+fecha_embotellado
+volumen
+estado
+```
+
+Ejemplo:
+
+```text
+Lote L-2022-034
+
+├── BOT-000001
+├── BOT-000002
+├── BOT-000003
+├── ...
+└── BOT-001500
+```
+
+Y cada botella puede tener un **QR único**.
+
+---
+
+# 9. Historial de almacenamiento
+
+La botella puede cambiar de ubicación.
+
+```text
+MovimientoBotella
+------------------
+botella_id
+ubicacion_origen
+ubicacion_destino
+fecha_salida
+fecha_llegada
+responsable
+```
+
+Así podemos reconstruir:
+
+```text
+Cava A
+ ↓
+Cava B
+ ↓
+Exposición
+ ↓
+Bodega externa
+ ↓
+Restaurante
+ ↓
+Colección privada
+```
+
+---
+
+# 10. Degustaciones
+
+Aquí podemos introducir algo bastante interesante.
+
+Los catadores no simplemente ponen una nota.
+
+Evalúan diferentes características:
+
+```text
+Degustacion
+------------
+id
+botella_id
+catador_id
+fecha
+temperatura_servicio
+puntuacion_global
+```
+
+Y después:
+
+```text
+EvaluacionSensorial
+--------------------
+degustacion_id
+aroma
+acidez
+cuerpo
+taninos
+persistencia
+complejidad
+equilibrio
+```
+
+Podemos obtener algo como:
+
+```text
+                 Puntuación
+
+Aroma              9.1
+Acidez             8.7
+Cuerpo             9.4
+Taninos            8.9
+Complejidad        9.6
+Persistencia       9.2
+Equilibrio         9.5
+```
+
+---
+
+# 11. El giro: análisis químico
+
+El laboratorio realiza análisis.
+
+```text
+AnalisisQuimico
+----------------
+id
+botella_id
+fecha
+ph
+acidez_total
+azucar_residual
+alcohol
+sulfitos
+densidad
+```
+
+Entonces podemos intentar responder preguntas como:
+
+> ¿Existe correlación entre determinadas condiciones de almacenamiento y la evolución química del vino?
+
+Eso ya convierte el proyecto en algo mucho más cercano a **data engineering/data analysis**.
+
+---
+
+# 12. Eventos anómalos
+
+Podemos introducir una tabla especialmente interesante:
+
+```text
+Incidente
+----------
+id
+botella_id
+tipo
+fecha_inicio
+fecha_fin
+descripcion
+severidad
+```
+
+Ejemplos:
+
+```text
+TEMPERATURA_ALTA
+HUMEDAD_EXCESIVA
+BOTELLA_DAÑADA
+CORCHO_DEFECTUOSO
+TRANSPORTE_INADECUADO
+ROTURA
+ETIQUETA_DAÑADA
+```
+
+Ahora el sistema puede determinar:
+
+> "Esta botella no debe considerarse equivalente a las demás del mismo lote porque estuvo 17 días fuera del rango recomendado."
+
+---
+
+# 13. Reglas de negocio
+
+Aquí tienes material excelente para **triggers, constraints, procedimientos y transacciones**.
+
+### Regla 1
+
+Una botella no puede pertenecer a dos ubicaciones simultáneamente.
+
+### Regla 2
+
+Una barrica no puede contener dos lotes simultáneamente.
+
+### Regla 3
+
+La fecha de embotellado no puede ser anterior a la fermentación.
+
+### Regla 4
+
+Una botella no puede venderse si está marcada como:
+
+```text
+DAÑADA
+PERDIDA
+RETIRADA
+ABIERTA
+```
+
+### Regla 5
+
+Un lote no puede superar la cantidad de litros producida por su cosecha.
+
+### Regla 6
+
+Una degustación no puede existir para una botella inexistente.
+
+### Regla 7
+
+No se puede registrar un movimiento de una botella si no se encuentra en la ubicación de origen.
+
+---
+
+# 14. Y podemos introducir una situación realmente interesante
+
+Imagina que aparece una botella:
+
+```text
+VIN-2018-000347
+```
+
+El sistema reconstruye automáticamente:
+
+```text
+Viñedo:
+Finca San Lorenzo
+
+Parcela:
+P-17
+
+Uva:
+Cabernet Sauvignon 72%
+Merlot 18%
+Syrah 10%
+
+Cosecha:
+2018
+
+Lote:
+L-2018-044
+
+Fermentación:
+26.4 °C promedio
+
+Barrica:
+B-127
+
+Crianza:
+18 meses
+
+Embotellado:
+12/05/2020
+
+Almacenamiento:
+Cava C-03
+2020 → 2023
+
+Transporte:
+Cava C-03 → Colección privada
+
+Incidentes:
+1 evento de temperatura elevada
+
+Degustaciones:
+91.2
+92.4
+90.8
+
+Último análisis:
+pH 3.41
+Alcohol 14.2%
+```
+
+Y el sistema podría generar una especie de **"pasaporte digital" del vino**.
+
+---
+
+# 15. Proyecto completo
+
+Yo lo estructuraría así:
+
+```text
+                    VINARIUM
+                       │
+       ┌───────────────┼────────────────┐
+       │               │                │
+    PRODUCCIÓN      BODEGA           LABORATORIO
+       │               │                │
+   Viñedos          Barricas        Análisis
+   Parcelas         Cavas           Química
+   Uvas             Sensores
+   Cosechas         Botellas
+   Lotes            Movimientos
+       │               │
+       └───────────────┼────────────────┘
+                       │
+                   DEGUSTACIÓN
+                       │
+                 Catadores
+                       │
+               Evaluaciones
+                       │
+                  PUNTUACIÓN
+```
+
+Y tecnológicamente podemos hacerlo crecer progresivamente:
+
+**Nivel 1 — SQL**
+
+* modelo relacional;
+* PK/FK;
+* `CHECK`;
+* `UNIQUE`;
+* `NOT NULL`;
+* `JOIN`;
+* subconsultas;
+* agregaciones;
+* `HAVING`;
+* CTE;
+* funciones de ventana.
+
+**Nivel 2 — SQL avanzado**
+
+* triggers;
+* procedimientos almacenados;
+* transacciones;
+* concurrencia;
+* auditoría;
+* idempotencia;
+* detección de inconsistencias.
+
+**Nivel 3 — Backend Java**
+
+* entidades;
+* `enum`;
+* DTO;
+* Repository;
+* Service;
+* Controller;
+* validaciones;
+* excepciones;
+* REST API.
+
+**Nivel 4 — Datos**
+
+* estadísticas de cosechas;
+* evolución del vino;
+* análisis de sensores;
+* detección de anomalías;
+* ranking de cosechas;
+* correlaciones.
+
+**Nivel 5 — Arquitectura**
+
+```text
+                  Frontend
+                     │
+                     ▼
+                REST API
+                     │
+              ┌──────┴──────┐
+              │             │
+           PostgreSQL     Redis
+              │
+        ┌─────┴─────┐
+        │           │
+   producción    laboratorio
+        │           │
+        └─────┬─────┘
+              │
+           sensores
+              │
+             IoT
+```
+
+Así no estaríamos haciendo simplemente **"una base de datos de vinos"**. Estaríamos construyendo un sistema que combina **agricultura, trazabilidad, IoT, laboratorio, logística, análisis de datos y backend**.
+
+Y además da muchísimo juego para practicar SQL: **podemos diseñar el esquema desde cero y después inventar datos históricos de 20 años de cosechas**, incluyendo anomalías y casos deliberadamente problemáticos para obligarnos a resolverlos con consultas, triggers y transacciones.
